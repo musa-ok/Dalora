@@ -9,14 +9,23 @@ function git(...args) {
   return execFileSync("git", args, { cwd }).toString().trim();
 }
 git("init", "-q", "-b", "main");
-for (const name of ["add", "multiply"])
+// Optional: the agents to test, for example claude,antigravity
+const workers = (process.argv[2] || "codex,claude").split(",");
+const sums = { add: 5, multiply: 6, subtract: -1 };
+const names = Object.keys(sums).slice(0, workers.length);
+for (const name of names)
   fs.writeFileSync(
     path.join(cwd, name + ".py"),
     "def " + name + "(a,b): return None\n",
   );
 fs.writeFileSync(
   path.join(cwd, "test_calc.py"),
-  "import unittest,add,multiply\nclass Calc(unittest.TestCase):\n def test_values(self):\n  self.assertEqual(add.add(2,3),5)\n  self.assertEqual(multiply.multiply(2,3),6)\n",
+  "import unittest," +
+    names +
+    "\nclass Calc(unittest.TestCase):\n def test_values(self):\n" +
+    names
+      .map((n) => `  self.assertEqual(${n}.${n}(2,3),${sums[n]})\n`)
+      .join(""),
 );
 git("add", ".");
 git(
@@ -32,14 +41,18 @@ console.log(dir);
 require("./orchestrator.cjs")
   .orchestrate({
     cwd,
-    task: "Implement add in add.py (Codex only) and multiply in multiply.py (Claude only), each returning the arithmetic result. Only edit these two functions. Existing tests sufficient.",
+    workers,
+    task:
+      "Implement one function per agent, each returning the arithmetic result: " +
+      names.map((n, i) => `${n} in ${n}.py (${workers[i]} only)`).join(", ") +
+      ". Only edit these functions. Existing tests sufficient.",
     tests: true,
     heal: true,
     signal: AbortSignal.timeout(300000),
     emit: (k, m) => console.log(k, m.slice(0, 250)),
     team: new (require("./team.cjs").Team)(() => {}),
     binary: (n) => execFileSync("which", [n]).toString().trim(),
-    ids: [1, 2],
+    ids: [1, 2, 3],
     baseDir: path.join(dir, "trees"),
   })
   .then((v) => {

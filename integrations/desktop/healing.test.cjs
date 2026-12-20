@@ -6,7 +6,11 @@ const test = require("node:test"),
 const { Team } = require("./team.cjs");
 const { orchestrate } = require("./orchestrator.cjs");
 const { verify, route, confirmed } = require("./healing.cjs");
-for (const owner of ["codex", "claude"])
+for (const [owner, names] of [
+  ["codex", ["codex", "claude"]],
+  ["claude", ["codex", "claude"]],
+  ["antigravity", ["codex", "claude", "antigravity"]],
+])
   test("real Radar routes a unittest regression to " + owner, async (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "desk-repair-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -18,20 +22,21 @@ for (const owner of ["codex", "claude"])
         .toString()
         .trim();
     git("init", "-q", "-b", "main");
-    for (const name of ["codex", "claude"]) {
+    for (const name of names) {
       fs.writeFileSync(path.join(cwd, name + ".py"), "x=1\n");
       fs.writeFileSync(
-        path.join(dir, name),
+        path.join(dir, name === "antigravity" ? "agy" : name),
         `#!/bin/sh
 prompt=$(cat)
 case "$*" in
-*--output-schema*) echo '{"codex":"one","claude":"two","contract":"both"}';;
+*--output-schema*) echo '{"codex":"one","claude":"two","antigravity":"three","contract":"all"}';;
 *read-only*) echo reviewed;;
+login*) ;;
 *) case "$prompt" in
 *'REPAIR ONLY'*'test_val'*) echo 'x=3' > ${name}.py;;
 *) echo 'x=${name === owner ? 2 : 3}' > ${name}.py;;
 esac
-echo '{"result":"done"}';;
+echo '${name === "antigravity" ? '{"event":"result","result":{"status":"SUCCESS"}}' : '{"result":"done"}'}';;
 esac
 `,
         { mode: 0o755 },
@@ -39,7 +44,7 @@ esac
     }
     fs.writeFileSync(
       path.join(cwd, "test_value.py"),
-      "import unittest, codex, claude\nclass Test(unittest.TestCase):\n def test_val(self): self.assertTrue(codex.x%2 and claude.x%2)\n",
+      `import unittest, ${names}\nclass Test(unittest.TestCase):\n def test_val(self): self.assertTrue(${names.map((n) => n + ".x%2").join(" and ")})\n`,
     );
     git("add", ".");
     git(
@@ -57,7 +62,8 @@ esac
       tests: true,
       task: "odd",
       team: new Team(() => {}),
-      ids: [1, 2],
+      workers: names,
+      ids: [1, 2, 3],
       signal: new AbortController().signal,
       emit: (k, m) => {
         if (k === "gate") log.push(m);

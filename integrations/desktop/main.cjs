@@ -1,3 +1,4 @@
+const { tr } = require("./locale.cjs");
 const { app, BrowserWindow, dialog, ipcMain } = require("electron");
 const { spawn } = require("node:child_process");
 const { createInterface } = require("node:readline");
@@ -21,7 +22,7 @@ function stop() {
 function watch() {
   stop();
   if (!repo) {
-    win.webContents.send("event", { repo: "Proje seç", type: "starting" });
+    win.webContents.send("event", { repo: tr("Proje seç"), type: "starting" });
     return;
   }
   const send = (data) =>
@@ -41,7 +42,7 @@ function watch() {
     send({ type: "error", error });
   };
   p.on("error", (e) => fail(e.message));
-  p.on("close", () => fail(errors || "Radar durdu"));
+  p.on("close", () => fail(errors || tr("Radar durdu")));
   createInterface({ input: p.stdout }).on("line", (line) => {
     if (child !== p) return;
     try {
@@ -52,11 +53,31 @@ function watch() {
       }
       send(data);
     } catch {
-      fail("Radar çıktısı okunamadı");
+      fail(tr("Radar çıktısı okunamadı"));
     }
   });
 }
 app.whenReady().then(() => {
+  ipcMain.on("words", (event) => (event.returnValue = require("./en.json")));
+  const lang = require("./locale.cjs");
+  const file = path.join(app.getPath("userData"), "language");
+  const fs = require("node:fs");
+  try {
+    lang.set(fs.readFileSync(file, "utf8"));
+  } catch {
+    lang.set(app.getLocale().startsWith("tr") ? "tr" : "en");
+  }
+  ipcMain.on("language", (event, value) => {
+    if (["en", "tr"].includes(value)) {
+      lang.set(value);
+      try {
+        fs.writeFileSync(file, value, { mode: 0o600 });
+      } catch {
+        dialog.showErrorBox("Dalora", "Language setting could not be saved.");
+      }
+    }
+    event.returnValue = lang.get();
+  });
   win = new BrowserWindow({
     width: 1300,
     height: 840,

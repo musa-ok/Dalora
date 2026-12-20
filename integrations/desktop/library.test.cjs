@@ -50,6 +50,8 @@ test("worktree removal rejects unmanaged, dirty and ignored files, preserves bra
     if (f === ".gitignore") fs.writeFileSync(path.join(a.cwd, f), "*.local\n");
     else fs.unlinkSync(path.join(a.cwd, f));
   }
+  const c = await prepare(root, "antigravity", true, trees);
+  assert.match((await check(c.cwd, trees)).branch, /^radar\/antigravity-/);
   const { base, branch } = await check(a.cwd, trees);
   await git(base, "worktree", "remove", a.cwd);
   assert.equal(

@@ -1,4 +1,9 @@
 let worktrees = [];
+const titles = {
+  codex: "Codex",
+  claude: "Claude Code",
+  antigravity: "Antigravity",
+};
 const el = (id) => document.getElementById(id);
 const add = (parent, tag, text = "", cls = "") => {
   const node = document.createElement(tag);
@@ -13,19 +18,24 @@ el("restart").onclick = el("dirty").onchange = () =>
 const expanded = new Set();
 const files = (t) =>
   new Set([...(t.staged || []), ...(t.unstaged || []), ...(t.untracked || [])]);
-const names = {
-  starting: "Bağlanıyor",
-  changed: "Değişiklik algılandı",
-  checking: "Kontrol ediliyor",
-  completed: "Kontrol tamamlandı",
-  error: "İzleme hatası",
-};
-desk.listen((e) => {
-  if (!names[e.type]) return;
+const names = () => ({
+  starting: tr("Bağlanıyor"),
+  changed: tr("Değişiklik algılandı"),
+  checking: tr("Kontrol ediliyor"),
+  completed: tr("Kontrol tamamlandı"),
+  error: tr("İzleme hatası"),
+});
+let lastEvent;
+function paint(e, refresh = false) {
+  const namesNow = names();
+  if (!namesNow[e.type]) return;
+  lastEvent = e;
   const log = el("log");
   if (e.type === "starting") log.replaceChildren();
   el("where").title = e.repo;
-  el("path").textContent = e.repo.split("/").pop();
+  el("path").textContent = ["Proje seç", "Choose project"].includes(e.repo)
+    ? tr("Proje seç")
+    : e.repo.split("/").pop();
   el("path").title = e.repo;
   el("dirty").checked = e.dirty;
   const state = e.state?.value;
@@ -40,9 +50,9 @@ desk.listen((e) => {
   const cards = el("cards");
   cards.replaceChildren();
   for (const [label, n] of [
-    ["Çalışma dizini", trees.length],
-    ["Değişen yerel dosya", count.size],
-    ["Ortak dosya", shared.length],
+    [tr("Çalışma dizini"), trees.length],
+    [tr("Değişen yerel dosya"), count.size],
+    [tr("Ortak dosya"), shared.length],
   ]) {
     const card = add(cards, "article");
     add(card, "small", label);
@@ -50,7 +60,7 @@ desk.listen((e) => {
       card,
       "strong",
       state ? n : "—",
-      n && label.startsWith("Ortak") ? "warn" : "",
+      n && label === tr("Ortak dosya") ? "warn" : "",
     );
   }
   const list = el("trees");
@@ -58,7 +68,7 @@ desk.listen((e) => {
   for (const t of trees) {
     const card = add(list, "article");
     const key = JSON.stringify([t.path, t.branch]);
-    add(card, "button", "＋ Oturum", "launch").onclick = () =>
+    add(card, "button", tr("＋ Oturum"), "launch").onclick = () =>
       launch("codex", t.path);
     add(card, "b", t.branch || "Detached HEAD");
     add(card, "small", t.path);
@@ -68,14 +78,14 @@ desk.listen((e) => {
       t.commit.slice(0, 8) +
         " · " +
         (state.branches?.includes(t.branch)
-          ? "Analize dahil"
-          : "Analize dahil değil"),
+          ? tr("Analize dahil")
+          : tr("Analize dahil değil")),
     );
     if (
       t.branch?.startsWith("radar/") &&
       t.path.includes("/.radar-desk/worktrees/")
     ) {
-      const remove = add(card, "button", "Dizini kaldır");
+      const remove = add(card, "button", tr("Dizini kaldır"));
       remove.onclick = async () => {
         const msg = await desk.remove(t.path);
         if (msg) alert(msg);
@@ -88,24 +98,28 @@ desk.listen((e) => {
       details.open = expanded.has(key);
       details.ontoggle = () =>
         details.open ? expanded.add(key) : expanded.delete(key);
-      add(details, "summary", paths.size + " yerel dosya");
+      add(details, "summary", paths.size + tr(" yerel dosya"));
       for (const f of paths)
         add(details, "code", f, count.get(f) > 1 ? "warn" : "");
-    } else add(card, "small", "Yerel değişiklik yok");
+    } else add(card, "small", tr("Yerel değişiklik yok"));
   }
   if (shared.length)
-    add(list, "p", "Turuncu dosyalar birden fazla dizinde değişmiş olabilir.");
+    add(
+      list,
+      "p",
+      tr("Turuncu dosyalar birden fazla dizinde değişmiş olabilir."),
+    );
   const panel = el("gate");
   panel.replaceChildren();
   add(
     panel,
     "b",
     gate?.verdict?.toUpperCase() ||
-      (e.type === "completed" ? "Doğrulanmadı" : names[e.type]),
+      (e.type === "completed" ? tr("Doğrulanmadı") : namesNow[e.type]),
     gate?.verdict === "pass" ? "good" : "warn",
   );
   if (e.error) add(panel, "p", e.error);
-  if (report && !gate) add(panel, "p", "Henüz karşılaştırılacak dal yok.");
+  if (report && !gate) add(panel, "p", tr("Henüz karşılaştırılacak dal yok."));
   for (const f of report?.conflicts || []) add(panel, "code", f, "warn");
   for (const c of gate?.required_checks || []) {
     const d = add(panel, "details");
@@ -115,19 +129,23 @@ desk.listen((e) => {
   add(
     panel,
     "small",
-    (e.dirty ? "Kaydedilmiş değişiklik önizlemesi" : "Yalnızca commit’ler") +
-      " · Statik analiz. Test çalıştırılmadı.",
+    (e.dirty
+      ? tr("Kaydedilmiş değişiklik önizlemesi")
+      : tr("Yalnızca commit’ler")) +
+      tr(" · Statik analiz. Test çalıştırılmadı."),
   );
+  if (refresh) return;
   log.prepend(
     add(
       log,
       "div",
-      new Date(e.time || Date.now()).toLocaleTimeString("tr-TR") +
+      new Date(e.time || Date.now()).toLocaleTimeString(tr("tr-TR")) +
         "  " +
-        names[e.type] +
+        namesNow[e.type] +
         " " +
         (gate?.verdict || ""),
     ),
   );
   if (log.children.length > 8) log.lastChild.remove();
-});
+}
+desk.listen((e) => paint(e));

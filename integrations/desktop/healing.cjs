@@ -1,3 +1,4 @@
+const { tr } = require("./locale.cjs");
 // Radar's diagnostic indexes refer to report.inputs, not worker launch order.
 const key = (e) => JSON.stringify([e.cwd || ".", e.command]);
 function route(report, refs) {
@@ -51,12 +52,12 @@ async function verify({ refs, limit, check, repair, emit, workers, signal }) {
     emit(
       "gate",
       round
-        ? "Yeniden test · " + round + "/" + limit
-        : "İki commit birlikte inceleniyor…",
+        ? tr("Yeniden test · ") + round + "/" + limit
+        : tr("Commit’ler birlikte inceleniyor…"),
     );
     const report = await check();
     const gate = report.gate;
-    if (!gate?.verdict) throw Error("Radar sonucu alınamadı.");
+    if (!gate?.verdict) throw Error(tr("Radar sonucu alınamadı."));
     const failures = (report.executions || []).filter(
       (e) => e.status === "failed" && e.observation?.tests_failed,
     );
@@ -77,7 +78,10 @@ async function verify({ refs, limit, check, repair, emit, workers, signal }) {
     emit("gate", summary);
     const result = { verdict: gate.verdict, summary };
     if (gate.verdict === "pass" && !confirmed(report, required)) {
-      emit("gate", "Önceki başarısız test komutlarının tamamı doğrulanamadı.");
+      emit(
+        "gate",
+        tr("Önceki başarısız test komutlarının tamamı doğrulanamadı."),
+      );
       return {
         verdict: "blocked",
         summary:
@@ -86,14 +90,14 @@ async function verify({ refs, limit, check, repair, emit, workers, signal }) {
     }
     if (!limit || gate.verdict !== "fail" || !failures.length) return result;
     if (round >= limit) {
-      emit("gate", "Düzeltme sınırına ulaşıldı.");
+      emit("gate", tr("Düzeltme sınırına ulaşıldı."));
       return result;
     }
     const jobs = route(report, refs);
     if (!jobs.size) {
       emit(
         "gate",
-        "Hata tek bir ajana bağlanamadı. Otomatik düzeltme yapılmadı.",
+        tr("Hata tek bir ajana bağlanamadı. Otomatik düzeltme yapılmadı."),
       );
       return result;
     }
@@ -109,13 +113,13 @@ async function verify({ refs, limit, check, repair, emit, workers, signal }) {
       signal.throwIfAborted();
       emit(
         "gate",
-        "Düzeltme " +
+        tr("Düzeltme ") +
           (round + 1) +
           "/" +
           limit +
           " → " +
           workers[i] +
-          " · Hata bu branch üzerinde yeniden üretildi.",
+          tr(" · Hata bu branch üzerinde yeniden üretildi."),
       );
       refs[i] = await repair(i, evidence, round + 1);
     }

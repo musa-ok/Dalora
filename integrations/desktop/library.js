@@ -2,13 +2,14 @@ el("past").onclick = async () => {
   const list = el("records");
   list.replaceChildren();
   const entries = await desk.history();
-  if (!entries.length) add(list, "p", "Tamamlanan görevler burada görünecek.");
+  if (!entries.length)
+    add(list, "p", tr("Tamamlanan görevler burada görünecek."));
   for (const e of entries) {
     const d = add(list, "details");
     add(
       d,
       "summary",
-      new Date(e.time).toLocaleString("tr-TR") +
+      new Date(e.time).toLocaleString(tr("tr-TR")) +
         " · " +
         e.status.toUpperCase() +
         " · " +
@@ -20,9 +21,9 @@ el("past").onclick = async () => {
 };
 el("dismiss").onclick = () => el("history").close();
 el("erase").onclick = async () => {
-  if (confirm("Yerel görev geçmişi silinsin mi?")) {
+  if (confirm(tr("Yerel görev geçmişi silinsin mi?"))) {
     const ok = await desk.erase();
     if (ok) el("records").replaceChildren();
-    else alert("Önce çalışan görevi tamamla.");
+    else alert(tr("Önce çalışan görevi tamamla."));
   }
 };

@@ -1,3 +1,4 @@
+const { tr } = require("./locale.cjs");
 const net = require("node:net"),
   fs = require("node:fs"),
   os = require("node:os"),
@@ -45,7 +46,7 @@ class Team {
   }
   call(id, { op, to, text, after = 0 }) {
     const self = this.members.get(id);
-    if (!self) throw Error("Oturum kapalı");
+    if (!self) throw Error(tr("Oturum kapalı"));
     if (op === "list") return { you: id, sessions: this.peers(id) };
     if (op === "read") return self.inbox.filter((m) => m.seq > after);
     const peer = this.members.get(to);
@@ -57,7 +58,7 @@ class Team {
       !text.trim() ||
       text.length > 2000
     )
-      throw Error("Geçersiz alıcı veya mesaj");
+      throw Error(tr("Geçersiz alıcı veya mesaj"));
     const msg = { seq: ++peer.seq, from: id, to, text, time: Date.now() };
     peer.inbox.push(msg);
     if (peer.inbox.length > 100) peer.inbox.shift();
@@ -101,11 +102,19 @@ class Team {
 }
 function options(name, node, socket) {
   const args = [path.join(__dirname, "bridge.cjs"), socket];
-  if (name === "claude")
-    return [
-      "--mcp-config",
-      JSON.stringify({ mcpServers: { radar_team: { command: node, args } } }),
-    ];
+  const servers = JSON.stringify({
+    mcpServers: { radar_team: { command: node, args } },
+  });
+  if (name === "claude") return ["--mcp-config", servers];
+  if (name === "antigravity") {
+    // agy reads MCP servers only from workspace folders. The session's own temp
+    // folder joins the workspace, so nothing is written to the checkout.
+    const dir = path.dirname(socket);
+    fs.mkdirSync(path.join(dir, ".agents"), { recursive: true });
+    fs.writeFileSync(path.join(dir, ".agents", "mcp_config.json"), servers);
+    // Without --no-server the work outlives this process in a shared server.
+    return ["--no-server", "--add-dir", dir];
+  }
   return [
     "-c",
     "mcp_servers.radar_team.command=" + JSON.stringify(node),

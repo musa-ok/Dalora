@@ -9,13 +9,13 @@ function messages() {
   const box = el("notes");
   box.replaceChildren();
   const items = notes.filter((n) => n.repo === current?.repo);
-  if (!items.length) add(box, "small", "Henüz mesaj yok.");
+  if (!items.length) add(box, "small", tr("Henüz mesaj yok."));
   for (const n of items.slice().reverse()) {
     const row = add(box, "div");
     add(
       row,
       "small",
-      new Date(n.time).toLocaleTimeString("tr-TR") +
+      new Date(n.time).toLocaleTimeString(tr("tr-TR")) +
         " · #" +
         n.from +
         " → #" +
@@ -23,7 +23,7 @@ function messages() {
     );
     add(row, "span", n.text);
   }
-  el("chat").textContent = "Mesajlar" + (unread ? " · " + unread : "");
+  el("chat").textContent = tr("Mesajlar") + (unread ? " · " + unread : "");
 }
 desk.note((n) => {
   const repo = sessions.get(n.to)?.repo;
@@ -44,7 +44,6 @@ el("split").onchange = () => {
   current.term.focus();
 };
 
-const label = (name) => (name === "claude" ? "Claude Code" : "Codex");
 function resize() {
   if (!current) return;
   for (const s of [current, other].filter(Boolean)) {
@@ -63,25 +62,25 @@ function render() {
   el("overview").hidden = !!current;
   el("console").hidden = !current;
   el("where").textContent = current
-    ? label(current.name) + " / " + current.branch
+    ? titles[current.name] + " / " + current.branch
     : project
-      ? "Proje durumu"
-      : "Genel bakış";
+      ? tr("Proje durumu")
+      : tr("Genel bakış");
   el("sessions").replaceChildren();
   el("total").textContent = [...sessions.values()].filter(
     (s) => !s.done,
   ).length;
-  if (!sessions.size) add(el("sessions"), "p", "Henüz oturum yok.");
+  if (!sessions.size) add(el("sessions"), "p", tr("Henüz oturum yok."));
   const split = el("split");
   split.replaceChildren();
-  add(split, "option", "Tek terminal").value = "";
+  add(split, "option", tr("Tek terminal")).value = "";
   el("terms").classList.toggle("dual", !!other);
   for (const s of sessions.values()) {
     if (current && s !== current && !s.done) {
       const option = add(
         split,
         "option",
-        "Yan yana · " + label(s.name) + " #" + s.id,
+        tr("Yan yana · ") + titles[s.name] + " #" + s.id,
       );
       option.value = s.id;
       option.selected = other === s;
@@ -94,29 +93,29 @@ function render() {
       current === s ? "active" : "",
     );
     add(btn, "i", "", s.done ? "off" : "");
-    btn.append(label(s.name) + "  #" + s.id);
-    add(btn, "small", s.branch + (s.done ? " · Kapandı" : ""));
+    btn.append(titles[s.name] + "  #" + s.id);
+    add(btn, "small", s.branch + (s.done ? tr(" · Kapandı") : ""));
     btn.onclick = () => show(s);
     s.host.hidden = current !== s && other !== s;
     s.host.classList.toggle("selected", current === s);
     s.caption.textContent =
-      label(s.name) +
+      titles[s.name] +
       " #" +
       s.id +
       "  /  " +
       s.branch +
-      (s.done ? " · Kapandı" : "");
+      (s.done ? tr(" · Kapandı") : "");
   }
   if (current) {
     messages();
     el("title").textContent =
-      label(current.name) +
+      titles[current.name] +
       " #" +
       current.id +
-      (current.done ? " · Çıkış " + current.code : " · Açık");
+      (current.done ? tr(" · Çıkış ") + current.code : tr(" · Açık"));
     el("cwd").textContent = current.cwd;
     el("interrupt").disabled = current.done;
-    el("stop").textContent = current.done ? "Oturumu kaldır" : "Durdur";
+    el("stop").textContent = current.done ? tr("Oturumu kaldır") : tr("Durdur");
   }
 }
 function show(s) {
@@ -142,7 +141,7 @@ el("stop").onclick = () => {
     current.term.dispose();
     current.host.remove();
     show();
-  } else if (confirm("Bu oturumu durdurmak istiyor musun?"))
+  } else if (confirm(tr("Bu oturumu durdurmak istiyor musun?")))
     desk.control(current.id, "stop");
 };
 function receive(id, op, data) {
@@ -165,13 +164,17 @@ function hint() {
   const path = el("folder").value;
   el("start").disabled = !path;
   el("hint").textContent = !path
-    ? "Önce geçerli bir Git deposu aç."
+    ? tr("Önce geçerli bir Git deposu aç.")
     : el("isolated").checked
       ? path +
-        " · Son commit temel alınır. Yerel değişiklikler kopyalanmaz. Oturum kapanınca dizin korunur."
+        tr(
+          " · Son commit temel alınır. Yerel değişiklikler kopyalanmaz. Oturum kapanınca dizin korunur.",
+        )
       : path +
         ([...sessions.values()].some((s) => !s.done && s.cwd === path)
-          ? " · Bu dizinde başka bir oturum açık. Dosyalar ortak kullanılacak."
+          ? tr(
+              " · Bu dizinde başka bir oturum açık. Dosyalar ortak kullanılacak.",
+            )
           : "");
 }
 function launch(name, path) {
@@ -191,8 +194,8 @@ function launch(name, path) {
 }
 el("isolated").onchange = el("folder").onchange = hint;
 el("cancel").onclick = () => el("modal").close();
-el("new").onclick = el("codex").onclick = () => launch("codex");
-el("claude").onclick = () => launch("claude");
+el("new").onclick = () => launch("codex");
+for (const name of Object.keys(titles)) el(name).onclick = () => launch(name);
 el("start").onclick = async () => {
   let name = el("agent").value,
     cwd = el("folder").value;

@@ -1,3 +1,4 @@
+const { tr } = require("./locale.cjs");
 const { ipcMain, dialog } = require("electron");
 const fs = require("node:fs"),
   path = require("node:path"),
@@ -25,6 +26,7 @@ function binary(name) {
 }
 module.exports = (win, allowed) => {
   const { prepare, Team, options } = require("./team.cjs");
+  const { agents } = require("./agents.cjs");
   const team = new Team((msg) => win.webContents.send("note", msg));
   win.on("closed", () => {
     for (const id of team.members.keys()) team.leave(id);
@@ -43,7 +45,7 @@ module.exports = (win, allowed) => {
   } catch {
     dialog.showErrorBox(
       "Dalora",
-      "Geçmiş okunamadı. Bu oturumda kayıt yapılmayacak.",
+      tr("Geçmiş okunamadı. Bu oturumda kayıt yapılmayacak."),
     );
   }
   const save = () => {
@@ -51,7 +53,7 @@ module.exports = (win, allowed) => {
       log?.save();
     } catch {
       log = null;
-      dialog.showErrorBox("Dalora", "Görev geçmişi kaydedilemedi.");
+      dialog.showErrorBox("Dalora", tr("Görev geçmişi kaydedilemedi."));
     }
   };
   ipcMain.handle("history", () => log?.entries || []);
@@ -64,17 +66,17 @@ module.exports = (win, allowed) => {
   ipcMain.handle("remove-tree", async (_, dir) => {
     try {
       if (!allowed.has(dir) || job || live.size)
-        throw Error("Önce görevleri ve terminal oturumlarını kapat.");
+        throw Error(tr("Önce görevleri ve terminal oturumlarını kapat."));
       const { base, branch } = await check(dir);
       if (
         dialog.showMessageBoxSync(win, {
-          message: "Çalışma dizini kaldırılsın mı?",
-          detail: dir + "\n" + branch + " dalı ve commit’leri korunur.",
-          buttons: ["Vazgeç", "Kaldır"],
+          message: tr("Çalışma dizini kaldırılsın mı?"),
+          detail: dir + "\n" + branch + tr(" dalı ve commit’leri korunur."),
+          buttons: [tr("Vazgeç"), tr("Kaldır")],
           cancelId: 0,
         }) !== 1
       )
-        return "İptal edildi.";
+        return tr("İptal edildi.");
       await check(dir);
       await git(base, "worktree", "remove", dir);
     } catch (e) {
@@ -82,7 +84,10 @@ module.exports = (win, allowed) => {
     }
   });
   ipcMain.on("abort-job", () => job?.abort());
-  ipcMain.handle("orchestrate", async (_, cwd, task, tests, heal) => {
+  ipcMain.handle("installed", () =>
+    Object.keys(agents).filter((name) => binary(agents[name].file)),
+  );
+  ipcMain.handle("orchestrate", async (_, cwd, task, tests, heal, workers) => {
     if (
       job ||
       !allowed.has(cwd) ||
@@ -91,8 +96,9 @@ module.exports = (win, allowed) => {
       task.length > 10000
     )
       return {
-        error:
+        error: tr(
           "Görev veya çalışma dizini geçersiz ya da görev zaten çalışıyor.",
+        ),
       };
     job = new AbortController();
     let entry;
@@ -100,7 +106,7 @@ module.exports = (win, allowed) => {
       entry = log?.begin(task, cwd);
     } catch {
       log = null;
-      dialog.showErrorBox("Dalora", "Görev geçmişi kaydedilemedi.");
+      dialog.showErrorBox("Dalora", tr("Görev geçmişi kaydedilemedi."));
     }
 
     try {
@@ -109,10 +115,11 @@ module.exports = (win, allowed) => {
         task,
         tests: tests === true,
         heal: heal === true,
+        workers,
         signal: job.signal,
         team,
         binary,
-        ids: [++next, ++next],
+        ids: [].concat(workers).map(() => ++next),
         emit: (k, m) => {
           if (entry) {
             entry.events.push(k + " · " + m.slice(0, 4500));
@@ -127,7 +134,7 @@ module.exports = (win, allowed) => {
       if (entry) entry.status = job.signal.aborted ? "cancelled" : "error";
       return {
         error: job.signal.aborted
-          ? "İptal edildi. Oluşturulmuş çalışma dizinleri korundu."
+          ? tr("İptal edildi. Oluşturulmuş çalışma dizinleri korundu.")
           : e.message,
       };
     } finally {
@@ -147,16 +154,19 @@ module.exports = (win, allowed) => {
     }, 1500).unref();
   }
   ipcMain.handle("launch", async (_, name, cwd, isolate) => {
-    if (!["claude", "codex"].includes(name) || !allowed.has(cwd))
-      return { error: "Geçerli bir çalışma dizini seç." };
-    const file = binary(name);
+    if (!Object.hasOwn(agents, name) || !allowed.has(cwd))
+      return { error: tr("Geçerli bir çalışma dizini seç.") };
+    const file = binary(agents[name].file);
     if (!file)
-      return { error: name + " bulunamadı. CLI kurulumunu kontrol et." };
+      return {
+        error:
+          agents[name].title + tr(" bulunamadı. CLI kurulumunu kontrol et."),
+      };
     const id = ++next;
     let info;
     try {
       const node = binary("node");
-      if (!node) throw Error("Node.js bulunamadı");
+      if (!node) throw Error(tr("Node.js bulunamadı"));
       const helper = path.join(
         __dirname,
         "node_modules/node-pty/prebuilds",
@@ -191,9 +201,9 @@ module.exports = (win, allowed) => {
           ? path.join(os.tmpdir(), "radar-smoke-trees")
           : undefined,
       );
-      if (win.isDestroyed()) throw Error("Kapalı");
+      if (win.isDestroyed()) throw Error(tr("Kapalı"));
       const socket = await team.join({ ...info, id, name });
-      if (win.isDestroyed()) throw Error("Kapalı");
+      if (win.isDestroyed()) throw Error(tr("Kapalı"));
       cwd = info.cwd;
       const p = pty.spawn(file, options(name, node, socket), {
         cwd,
@@ -215,7 +225,8 @@ module.exports = (win, allowed) => {
       team.leave(id);
       return {
         error:
-          e.message + (isolate && info ? " · Oluşan dizin: " + info.cwd : ""),
+          e.message +
+          (isolate && info ? tr(" · Oluşan dizin: ") + info.cwd : ""),
       };
     }
   });
@@ -244,9 +255,9 @@ module.exports = (win, allowed) => {
       dialog.showMessageBoxSync(win, {
         type: "question",
         message: job
-          ? "Çalışan görev ve açık oturumlar durdurulsun mu?"
-          : live.size + " açık oturum durdurulsun mu?",
-        buttons: ["Vazgeç", "Durdur ve çık"],
+          ? tr("Çalışan görev ve açık oturumlar durdurulsun mu?")
+          : live.size + tr(" açık oturum durdurulsun mu?"),
+        buttons: [tr("Vazgeç"), tr("Durdur ve çık")],
         cancelId: 0,
       }) !== 1
     ) {

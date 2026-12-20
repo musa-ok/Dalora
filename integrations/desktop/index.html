@@ -85,7 +85,14 @@
             /></svg
           ><b id="path"></b>⌄</button
         ><span id="where">Genel bakış</span>
-        <button id="restart" title="Analizi yenile" aria-label="Analizi yenile">
+        <select id="lang" aria-label="Language / Dil">
+          <option value="tr">Türkçe</option>
+          <option value="en">English</option></select
+        ><button
+          id="restart"
+          title="Analizi yenile"
+          aria-label="Analizi yenile"
+        >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
@@ -107,8 +114,8 @@
             <div class="radar" aria-hidden="true"><u></u></div>
             <h1>Ne geliştirelim?</h1>
             <p>
-              Görevi yaz. Codex ve Claude Code işi paylaşsın, Radar sonucu
-              kontrol etsin.
+              Görevi yaz. Seçtiğin ajanlar işi paylaşsın, Radar sonucu kontrol
+              etsin.
             </p>
           </div>
           <article id="job">
@@ -125,6 +132,16 @@
                 aria-label="Başlangıç dalı"
                 title="Başlangıç dalı"
               ></select>
+              <select id="team" aria-label="Ajanlar" title="Ajanlar">
+                <option value="codex,claude,antigravity">
+                  Üç ajan birlikte
+                </option>
+                <option value="codex,claude">Codex + Claude Code</option>
+                <option value="claude,antigravity">
+                  Claude Code + Antigravity
+                </option>
+                <option value="codex,antigravity">Codex + Antigravity</option>
+              </select>
               <button id="prefs" aria-expanded="false" aria-controls="settings">
                 <svg
                   aria-hidden="true"
@@ -179,20 +196,24 @@
           </article>
           <section class="hint">
             <small
-              >İki ayrı dalda çalışır. Otomatik birleştirme yapmaz. Hesap kotanı
-              kullanabilir.</small
+              >Her ajan kendi dalında çalışır. Otomatik birleştirme yapmaz.
+              Hesap kotanı kullanabilir.</small
             ><b id="jobState" role="status">Hazır</b>
           </section>
-          <h2>Tek ajanla çalış</h2>
+          <h2>Tek ajanla terminal aç</h2>
           <div id="launchers">
             <button id="codex">
               <em>›_</em>
               <div>Codex<small>OpenAI</small></div>
-              <span>Terminal aç　↗</span></button
+              <span aria-hidden="true">↗</span></button
             ><button id="claude">
               <em>✳</em>
               <div>Claude Code<small>Anthropic</small></div>
-              <span>Terminal aç　↗</span>
+              <span aria-hidden="true">↗</span></button
+            ><button id="antigravity">
+              <em>⋀</em>
+              <div>Antigravity<small>Google</small></div>
+              <span aria-hidden="true">↗</span>
             </button>
           </div>
         </div>
@@ -246,6 +267,7 @@
       <select id="agent">
         <option value="codex">Codex</option>
         <option value="claude">Claude Code</option>
+        <option value="antigravity">Antigravity</option>
       </select>
       <p>Çalışma dizini</p>
       <select id="folder"></select>
@@ -261,8 +283,6 @@
     </dialog>
     <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
     <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
-    <script src="ui.js"></script>
-    <script src="terminal.js"></script>
     <dialog id="history">
       <section>
         <h2>Görev geçmişi</h2>
@@ -272,6 +292,9 @@
       <div id="records"></div>
       <button id="erase">Geçmişi temizle</button>
     </dialog>
+    <script src="language.js"></script>
+    <script src="ui.js"></script>
+    <script src="terminal.js"></script>
     <script src="library.js"></script>
     <script src="job.js"></script>
   </body>

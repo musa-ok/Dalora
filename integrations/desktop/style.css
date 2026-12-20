@@ -430,6 +430,13 @@ em {
   background: #da7752;
   font-size: 34px;
 }
+#antigravity em {
+  background: linear-gradient(160deg, #3d86ff, #12a594);
+  font-size: 32px;
+}
+#launchers {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 #projectPage section {
   justify-content: space-between;
   margin-bottom: 24px;
@@ -720,7 +727,7 @@ dialog {
 #overview #launchers button:hover {
   background-color: #ffffff55;
 }
-#overview :is(button, select):not(#go, #codex, #claude),
+#overview :is(button, select):not(#go, #launchers button),
 dialog :is(select, #cancel) {
   border-radius: 14px;
   background: linear-gradient(#ffffff96, #eff6ff54);
@@ -813,4 +820,12 @@ dialog::backdrop {
 }
 header img {
   filter: drop-shadow(0 4px 6px #09225f55);
+}
+#lang {
+  margin-left: auto;
+  color: white;
+  background: #172e6180;
+}
+nav #restart {
+  margin-left: 0;
 }

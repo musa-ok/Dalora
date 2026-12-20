@@ -1,3 +1,4 @@
+const { tr } = require("./locale.cjs");
 const fs = require("node:fs"),
   path = require("node:path"),
   os = require("node:os");
@@ -12,33 +13,33 @@ async function check(
 ) {
   const slug = path.basename(dir);
   if (
-    !/^(codex|claude)-[a-f0-9]{8}-[a-f0-9]$/.test(slug) ||
+    !/^(codex|claude|antigravity)-[a-f0-9]{8}-[a-f0-9]$/.test(slug) ||
     path.dirname(fs.realpathSync(dir)) !== fs.realpathSync(root) ||
     fs.lstatSync(dir).isSymbolicLink()
   )
     throw Error(
-      "Yalnızca uygulamanın oluşturduğu çalışma dizinleri kaldırılabilir.",
+      tr("Yalnızca uygulamanın oluşturduğu çalışma dizinleri kaldırılabilir."),
     );
   const branch = await git(dir, "branch", "--show-current");
   if (
     branch !== "radar/" + slug ||
     (await git(dir, "status", "--porcelain", "--ignored"))
   )
-    throw Error("Dizin temiz değil veya dal değişti. İşlem durduruldu.");
+    throw Error(tr("Dizin temiz değil veya dal değişti. İşlem durduruldu."));
   const common = await git(
     dir,
     "rev-parse",
     "--path-format=absolute",
     "--git-common-dir",
   );
-  if (!common.endsWith("/.git")) throw Error("Ana depo doğrulanamadı.");
+  if (!common.endsWith("/.git")) throw Error(tr("Ana depo doğrulanamadı."));
   return { base: path.dirname(common), branch };
 }
 function history(file) {
   let entries = [];
   if (fs.existsSync(file)) {
     entries = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (!Array.isArray(entries)) throw Error("Geçmiş okunamadı");
+    if (!Array.isArray(entries)) throw Error(tr("Geçmiş okunamadı"));
     entries.forEach((e) => {
       if (e.status === "running") e.status = "interrupted";
     });
