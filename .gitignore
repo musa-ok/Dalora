@@ -1,0 +1,18 @@
+/bin/
+/radar
+*.test
+coverage.out
+# Radar state is local and may contain absolute paths; contracts.json is committed.
+**/.radar/state.db*
+**/.radar/config.json
+**/.radar/plans/
+**/.radar/active-plan
+.omx/
+.idea/
+.serena/
+
+/dist/
+
+# Python tooling and example test caches
+__pycache__/
+*.pyc

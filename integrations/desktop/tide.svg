@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 920" preserveAspectRatio="none">
+<defs>
+<linearGradient id="sky" x2=".85" y2="1"><stop stop-color="#193779"/><stop offset=".44" stop-color="#071543"/><stop offset="1" stop-color="#2452b9"/></linearGradient>
+<linearGradient id="wave" x1="0" y1=".2" x2=".54" y2=".84"><stop stop-color="#92e6ff"/><stop offset=".22" stop-color="#4f8dfc"/><stop offset=".58" stop-color="#494be5"/><stop offset="1" stop-color="#102562"/></linearGradient>
+<linearGradient id="foam" x2=".84" y2=".25"><stop stop-color="#252e96"/><stop offset=".34" stop-color="#997ef9"/><stop offset=".7" stop-color="#4c89ff"/><stop offset="1" stop-color="#8de1ff"/></linearGradient>
+<radialGradient id="moon"><stop stop-color="#70cbff"/><stop offset="1" stop-color="#4f78f3" stop-opacity="0"/></radialGradient>
+</defs>
+<path fill="url(#sky)" d="M0 0H1440V920H0Z"/>
+<ellipse cx="260" cy="-30" rx="530" ry="260" fill="url(#moon)"/>
+<path fill="url(#wave)" d="M-80 755C235 535 64 226 540 210S1020 355 1190 -80H1510V980H-80Z"/>
+<path fill="#0c215fa8" d="M-20 790C320 571 270 245 690 288S1220 240 1300 -10H1500V980H-20Z"/>
+<path fill="url(#foam)" d="M-40 940C260 595 570 870 817 445S1210 275 1500 18V980H-40Z"/>
+<path fill="url(#wave)" d="M390 960C1000 750 825 200 1510 270V980Z"/>
+<ellipse cx="1330" cy="820" rx="660" ry="480" fill="url(#moon)"/>
+</svg>

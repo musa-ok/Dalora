@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "radar hook stop --agent claude",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

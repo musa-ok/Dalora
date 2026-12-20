@@ -1,0 +1,2 @@
+isError true
+{"detail_hint":"Use detail=true or CLI --json for full provenance and inventory.","error":"branch \"orders:agent/api\" not found: no branch, tag or commit by that name in this repository","next":"REPO:BRANCH names need a workspace (radar workspace add PATH); in one repository, name the branch alone","status":"error","suggested_repair_attempts":2}

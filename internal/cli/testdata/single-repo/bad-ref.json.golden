@@ -1,0 +1,6 @@
+exit 2
+{
+  "error": "branch \"orders:agent/api\" not found: no branch, tag or commit by that name in this repository",
+  "next": "REPO:BRANCH names need a workspace (radar workspace add PATH); in one repository, name the branch alone",
+  "status": "error"
+}

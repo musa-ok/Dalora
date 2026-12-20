@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+  />
+  <title>Dalora</title
+  ><link rel="stylesheet" href="node_modules/@xterm/xterm/css/xterm.css" /><link
+    rel="stylesheet"
+    href="style.css"
+  />
+  <body>
+    <aside>
+      <header><img src="mark.svg" width="39" alt="" />Dalora</header>
+
+      <button id="home">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          stroke="currentColor"
+          stroke-width="1.7"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg
+        >Genel bakış
+      </button>
+      <button id="project">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          stroke="currentColor"
+          stroke-width="1.7"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M6 3v12m0 0a3 3 0 1 0 .1 0M6 15c0-7 12 0 12-6m0 0a3 3 0 1 0 -.1 0"
+          /></svg
+        >Proje durumu<span id="alert"></span>
+      </button>
+      <button id="past">◷　Görev geçmişi</button>
+      <h4>Oturumlar <span id="total">0</span></h4>
+      <button id="new">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          stroke="currentColor"
+          stroke-width="1.7"
+          fill="none"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 12h14M12 5v14" /></svg
+        >Yeni oturum
+      </button>
+      <div id="sessions"></div>
+      <footer><i></i>Yerel çalışma alanı</footer>
+    </aside>
+    <main>
+      <nav>
+        <button id="choose" title="Proje klasörü seç">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+            /></svg
+          ><b id="path"></b>⌄</button
+        ><span id="where">Genel bakış</span>
+        <button id="restart" title="Analizi yenile" aria-label="Analizi yenile">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            stroke="currentColor"
+            stroke-width="1.7"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
+          </svg>
+        </button>
+      </nav>
+      <div id="overview">
+        <div id="startPage">
+          <div class="intro">
+            <div class="radar" aria-hidden="true"><u></u></div>
+            <h1>Ne geliştirelim?</h1>
+            <p>
+              Görevi yaz. Codex ve Claude Code işi paylaşsın, Radar sonucu
+              kontrol etsin.
+            </p>
+          </div>
+          <article id="job">
+            <textarea
+              id="task"
+              maxlength="10000"
+              rows="3"
+              placeholder="Örn. Aramaya tarih filtresi ekle ve testlerini yaz…"
+              aria-label="Ortak görev"
+            ></textarea>
+            <section>
+              <select
+                id="jobRoot"
+                aria-label="Başlangıç dalı"
+                title="Başlangıç dalı"
+              ></select>
+              <button id="prefs" aria-expanded="false" aria-controls="settings">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M3 7h4m4 0h10M3 17h10m4 0h4M7 5h4v4H7zM13 15h4v4h-4z"
+                  /></svg
+                >Ayarlar
+              </button>
+              <button id="abort" hidden>İptal</button
+              ><button id="go">
+                Görevi başlat
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M4 12h16m-7-7 7 7-7 7" />
+                </svg>
+              </button>
+            </section>
+            <div id="settings" hidden>
+              <label
+                ><input type="checkbox" id="runTests" /> Birleşik testleri
+                çalıştır</label
+              >
+              <label
+                ><input type="checkbox" id="heal" checked disabled /> Otomatik
+                düzelt · En fazla 2 tur</label
+              >
+              <small
+                >Testler bilgisayarındaki izinlerle çalışır. Yalnızca güvendiğin
+                projelerde aç. Otomatik düzeltme, kontrol başına en fazla 8 ek
+                tanı çalıştırması ve ek ajan çağrıları yapabilir.</small
+              >
+            </div>
+            <div id="jobFlow"></div>
+          </article>
+          <section class="hint">
+            <small
+              >İki ayrı dalda çalışır. Otomatik birleştirme yapmaz. Hesap kotanı
+              kullanabilir.</small
+            ><b id="jobState" role="status">Hazır</b>
+          </section>
+          <h2>Tek ajanla çalış</h2>
+          <div id="launchers">
+            <button id="codex">
+              <em>›_</em>
+              <div>Codex<small>OpenAI</small></div>
+              <span>Terminal aç　↗</span></button
+            ><button id="claude">
+              <em>✳</em>
+              <div>Claude Code<small>Anthropic</small></div>
+              <span>Terminal aç　↗</span>
+            </button>
+          </div>
+        </div>
+        <div id="projectPage" hidden>
+          <section>
+            <h1>Proje durumu</h1>
+            <label
+              ><input type="checkbox" id="dirty" /> Yerel değişiklikleri analize
+              kat</label
+            >
+          </section>
+          <div class="cards" id="cards"></div>
+          <div class="grid">
+            <div>
+              <h2>Çalışma dizinleri</h2>
+              <div id="trees"></div>
+            </div>
+            <div>
+              <h2>Birleşim kontrolü</h2>
+              <article id="gate"></article>
+              <h2>Son olaylar</h2>
+              <article id="log"></article>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="console" hidden>
+        <section>
+          <b id="title"></b
+          ><select id="split" title="Yan yana göster"></select
+          ><button id="chat">Mesajlar</button
+          ><button id="interrupt">Kes　⌃C</button
+          ><button id="stop">Durdur</button>
+        </section>
+        <code id="cwd"></code>
+        <div id="terms"></div>
+        <article id="messages" hidden>
+          <small
+            >Yerel ekip · MCP üzerinden team_list, team_send ve team_inbox
+            kullanılır. Ajana “team_list ile ekip arkadaşlarını bul, team_inbox
+            ile mesajlarını kontrol et” diyebilirsin. Son 100 mesaj oturum
+            kapanana kadar saklanır.</small
+          >
+          <div id="notes"></div>
+        </article>
+      </div>
+    </main>
+    <dialog id="modal">
+      <h2>Yeni oturum</h2>
+      <p>Ajan</p>
+      <select id="agent">
+        <option value="codex">Codex</option>
+        <option value="claude">Claude Code</option>
+      </select>
+      <p>Çalışma dizini</p>
+      <select id="folder"></select>
+      <label class="iso"
+        ><input type="checkbox" id="isolated" checked /> Yeni dal ve ayrı
+        çalışma dizini oluştur</label
+      >
+      <p id="hint"></p>
+      <section>
+        <button id="cancel">Vazgeç</button
+        ><button id="start">Oturumu başlat ↗</button>
+      </section>
+    </dialog>
+    <script src="node_modules/@xterm/xterm/lib/xterm.js"></script>
+    <script src="node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+    <script src="ui.js"></script>
+    <script src="terminal.js"></script>
+    <dialog id="history">
+      <section>
+        <h2>Görev geçmişi</h2>
+        <button id="dismiss">Kapat</button>
+      </section>
+      <small>Son 50 görev ve rapor bu Mac’te saklanır.</small>
+      <div id="records"></div>
+      <button id="erase">Geçmişi temizle</button>
+    </dialog>
+    <script src="library.js"></script>
+    <script src="job.js"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+exit 1
+--- stdout
+Radar gate: FAIL — branches conflict in backend.py
+2 branches onto main @ 84d71f0816ed
+
+  agent-b  63707b6694a0  1 file changed
+  agent-a  e55503739389  1 file changed
+
+Checked 1
+  ✗ Merge      branches conflict in backend.py
+Couldn't check 1
+  ? Contracts  not verified (unknown) — Declared contract obligations are unverified: combined candidate could not be built because of textual conflicts
+  policy supported-integration requires textual_merge, no_breaking_contracts
+
+Problems
+  ✗ integration_textual_conflict
+    Resolve overlapping edits before integration.
+    look at: agent-b (backend.py); agent-a (backend.py)
+    paths: backend.py
+    fix: Reconcile the reported paths on the feature branches and repeat merge-check.
+
+Next: repair on the branches above, commit, then rerun: radar gate agent-b agent-a
+Details: add --json. Radar never touches your branches; the combination is built in private Git state.
+--- stderr
