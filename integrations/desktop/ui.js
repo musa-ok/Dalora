@@ -1,9 +1,7 @@
 let worktrees = [];
-const titles = {
-  codex: "Codex",
-  claude: "Claude Code",
-  antigravity: "Antigravity",
-};
+const titles = Object.fromEntries(
+  Object.entries(desk.agents).map(([name, agent]) => [name, agent.title]),
+);
 const el = (id) => document.getElementById(id);
 const add = (parent, tag, text = "", cls = "") => {
   const node = document.createElement(tag);

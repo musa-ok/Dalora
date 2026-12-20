@@ -42,14 +42,18 @@ document.getElementById("lang").onchange = (e) => {
   el("prefs").lastChild.textContent = el("runTests").checked
     ? tr("Testler açık")
     : tr("Ayarlar");
-  phases.review = tr("04　Kod incelemesi");
+  if (phases.review)
+    phases.review = phases.review.replace(
+      /^[^→]*?(?= →|$)/,
+      tr("04　Kod incelemesi"),
+    );
   for (const [key, title] of Object.entries(phases)) {
     const phase = el("phase-" + key);
     if (phase && key !== "gate")
       phase.querySelector("summary").textContent =
-        title +
-        (phase.querySelector("pre") ? "  ·  " + tr("Güncellendi") : "");
+        title + (phase.querySelector("pre") ? "  ·  " + tr("Güncellendi") : "");
   }
 
+  picker.update();
   if (current) resize();
 };

@@ -84,10 +84,15 @@ module.exports = (win, allowed) => {
     }
   });
   ipcMain.on("abort-job", () => job?.abort());
-  ipcMain.handle("installed", () =>
-    Object.keys(agents).filter((name) => binary(agents[name].file)),
-  );
-  ipcMain.handle("orchestrate", async (_, cwd, task, tests, heal, workers) => {
+  ipcMain.on("agents", (event) => {
+    event.returnValue = Object.fromEntries(
+      Object.entries(agents).map(([name, { title, lead, file }]) => [
+        name,
+        { title, lead: Boolean(lead), installed: Boolean(binary(file)) },
+      ]),
+    );
+  });
+  ipcMain.handle("orchestrate", async (_, cwd, task, workers, opts) => {
     if (
       job ||
       !allowed.has(cwd) ||
@@ -113,19 +118,20 @@ module.exports = (win, allowed) => {
       const verdict = await require("./orchestrator.cjs").orchestrate({
         cwd,
         task,
-        tests: tests === true,
-        heal: heal === true,
         workers,
+        tests: opts?.tests === true,
+        heal: opts?.heal === true,
+        relay: opts?.relay === true,
         signal: job.signal,
         team,
         binary,
         ids: [].concat(workers).map(() => ++next),
-        emit: (k, m) => {
+        emit: (k, m, taker) => {
           if (entry) {
             entry.events.push(k + " · " + m.slice(0, 4500));
             save();
           }
-          if (!win.isDestroyed()) win.webContents.send("progress", k, m);
+          if (!win.isDestroyed()) win.webContents.send("progress", k, m, taker);
         },
       });
       if (entry) entry.status = verdict;

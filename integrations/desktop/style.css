@@ -336,6 +336,49 @@ dialog button:hover {
 #abort {
   color: #ac2d25;
 }
+#team[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+#teamRows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#teamRows > div {
+  display: flex;
+  align-items: center;
+  flex: 1 1 190px;
+  padding: 8px 10px 8px 14px;
+  font-size: 13px;
+  font-weight: 550;
+  border: 1px solid #ffffffbd;
+  border-radius: 17px;
+  background: #ffffff59;
+}
+#teamRows span {
+  margin-right: auto;
+}
+#teamRows output {
+  text-align: center;
+  min-width: 30px;
+  font-variant-numeric: tabular-nums;
+}
+#teamRows button {
+  justify-content: center;
+  padding: 0;
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+  color: #214dc3;
+}
+#teamRows button:disabled {
+  opacity: 0.35;
+}
+.relayChoice {
+  display: block;
+  margin-top: 12px;
+}
+#teamPanel,
 #settings {
   border-top: 1px solid #a6bbda66;
   margin-top: 16px;

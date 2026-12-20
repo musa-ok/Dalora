@@ -6,8 +6,8 @@ contextBridge.exposeInMainWorld("desk", {
   erase: () => ipcRenderer.invoke("erase"),
   remove: (dir) => ipcRenderer.invoke("remove-tree", dir),
   orchestrate: (...args) => ipcRenderer.invoke("orchestrate", ...args),
-  installed: () => ipcRenderer.invoke("installed"),
-  progress: (fn) => ipcRenderer.on("progress", (_, k, m) => fn(k, m)),
+  agents: ipcRenderer.sendSync("agents"),
+  progress: (fn) => ipcRenderer.on("progress", (_, ...args) => fn(...args)),
   abort: () => ipcRenderer.send("abort-job"),
   launch: (name, cwd, isolate) =>
     ipcRenderer.invoke("launch", name, cwd, isolate),

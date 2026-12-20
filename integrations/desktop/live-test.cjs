@@ -1,7 +1,7 @@
 const path = require("node:path"),
   fs = require("node:fs"),
   os = require("node:os"),
-  { execFileSync } = require("node:child_process");
+  { execFileSync, spawnSync } = require("node:child_process");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "duet-")),
   cwd = path.join(dir, "sample");
 fs.mkdirSync(cwd);
@@ -9,7 +9,7 @@ function git(...args) {
   return execFileSync("git", args, { cwd }).toString().trim();
 }
 git("init", "-q", "-b", "main");
-// Optional: the agents to test, for example claude,antigravity
+// Optional: the agents to test, for example claude,antigravity or claude,claude-2
 const workers = (process.argv[2] || "codex,claude").split(",");
 const sums = { add: 5, multiply: 6, subtract: -1 };
 const names = Object.keys(sums).slice(0, workers.length);
@@ -51,7 +51,7 @@ require("./orchestrator.cjs")
     signal: AbortSignal.timeout(300000),
     emit: (k, m) => console.log(k, m.slice(0, 250)),
     team: new (require("./team.cjs").Team)(() => {}),
-    binary: (n) => execFileSync("which", [n]).toString().trim(),
+    binary: (n) => spawnSync("which", [n]).stdout.toString().trim(),
     ids: [1, 2, 3],
     baseDir: path.join(dir, "trees"),
   })

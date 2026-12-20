@@ -6,12 +6,14 @@ const test = require("node:test"),
 const { Team } = require("./team.cjs");
 const { orchestrate } = require("./orchestrator.cjs");
 const { verify, route, confirmed } = require("./healing.cjs");
-for (const [owner, names] of [
+// tired: this agent runs out of quota when it is asked for the repair.
+for (const [owner, names, tired] of [
   ["codex", ["codex", "claude"]],
+  ["codex", ["codex", "claude"], "codex"],
   ["claude", ["codex", "claude"]],
   ["antigravity", ["codex", "claude", "antigravity"]],
 ])
-  test("real Radar routes a unittest regression to " + owner, async (t) => {
+  test(`real Radar routes a unittest regression to ${owner}${tired ? ", which hands it over" : ""}`, async (t) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "desk-repair-"));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     const cwd = path.join(dir, "repo");
@@ -28,12 +30,13 @@ for (const [owner, names] of [
         path.join(dir, name === "antigravity" ? "agy" : name),
         `#!/bin/sh
 prompt=$(cat)
+part=$(printf %s "$prompt" | sed -n 's/.*call you [\\]*"\\([a-z]*\\).*/\\1/p')
 case "$*" in
 *--output-schema*) echo '{"codex":"one","claude":"two","antigravity":"three","contract":"all"}';;
 *read-only*) echo reviewed;;
-login*) ;;
+login*|auth*) ;;
 *) case "$prompt" in
-*'REPAIR ONLY'*'test_val'*) echo 'x=3' > ${name}.py;;
+*'REPAIR ONLY'*'test_val'*) ${name === tired ? 'echo "ERROR: You\'ve hit your usage limit." >&2; exit 1' : "echo 'x=3' > $part.py"};;
 *) echo 'x=${name === owner ? 2 : 3}' > ${name}.py;;
 esac
 echo '${name === "antigravity" ? '{"event":"result","result":{"status":"SUCCESS"}}' : '{"result":"done"}'}';;
@@ -56,17 +59,20 @@ esac
       "-qm",
       "initial",
     );
-    const log = [];
+    const log = [],
+      takers = [];
     const result = await orchestrate({
       cwd,
       tests: true,
       task: "odd",
       team: new Team(() => {}),
       workers: names,
+      relay: Boolean(tired),
       ids: [1, 2, 3],
       signal: new AbortController().signal,
-      emit: (k, m) => {
+      emit: (k, m, taker) => {
         if (k === "gate") log.push(m);
+        if (taker) takers.push(k + " → " + taker);
       },
       binary: (n) => (n === "node" ? process.execPath : path.join(dir, n)),
       baseDir: path.join(dir, "trees"),
@@ -74,6 +80,10 @@ esac
     assert.equal(result, "pass", log.join("\n").slice(0, 750));
     assert.ok(log.some((m) => m.includes("→ " + owner)));
     assert.equal(log.filter((m) => m.includes("→")).length, 1);
+    assert.deepEqual(
+      takers,
+      tired ? ["codex → Claude Code", "review → Claude Code"] : [],
+    );
     assert.equal(git("status", "--porcelain"), "");
     assert.equal(git("rev-list", "--count", "HEAD"), "1");
   });

@@ -132,16 +132,25 @@
                 aria-label="Başlangıç dalı"
                 title="Başlangıç dalı"
               ></select>
-              <select id="team" aria-label="Ajanlar" title="Ajanlar">
-                <option value="codex,claude,antigravity">
-                  Üç ajan birlikte
-                </option>
-                <option value="codex,claude">Codex + Claude Code</option>
-                <option value="claude,antigravity">
-                  Claude Code + Antigravity
-                </option>
-                <option value="codex,antigravity">Codex + Antigravity</option>
-              </select>
+              <button
+                id="team"
+                aria-expanded="false"
+                aria-controls="teamPanel"
+                title="Ajanlar"
+              >
+                <span id="teamName">Ajanlar</span>
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                >
+                  <path d="m4 6 4 4 4-4" />
+                </svg>
+              </button>
               <button id="prefs" aria-expanded="false" aria-controls="settings">
                 <svg
                   aria-hidden="true"
@@ -177,6 +186,10 @@
                 </svg>
               </button>
             </section>
+            <div id="teamPanel" hidden>
+              <div id="teamRows"></div>
+              <small id="teamHint" role="status"></small>
+            </div>
             <div id="settings" hidden>
               <label
                 ><input type="checkbox" id="runTests" /> Birleşik testleri
@@ -191,6 +204,15 @@
                 projelerde aç. Otomatik düzeltme, kontrol başına en fazla 8 ek
                 tanı çalıştırması ve ek ajan çağrıları yapabilir.</small
               >
+              <label class="relayChoice">
+                <input
+                  type="checkbox"
+                  id="relay"
+                  aria-describedby="relayHint"
+                />
+                Kota dolunca ekip içinde devret
+              </label>
+              <small id="relayHint"></small>
             </div>
             <div id="jobFlow"></div>
           </article>
@@ -296,6 +318,7 @@
     <script src="ui.js"></script>
     <script src="terminal.js"></script>
     <script src="library.js"></script>
+    <script src="team-picker.js"></script>
     <script src="job.js"></script>
   </body>
 </html>

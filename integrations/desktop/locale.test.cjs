@@ -16,7 +16,7 @@ test("every interface string has an English translation", () => {
   const html = read("index.html").replace(/<(script|svg)[\s\S]*?<\/\1>/g, "");
   const shown = [
     ...[...html.matchAll(/>([^<]+)</g)].map((m) => m[1]),
-    ...[...html.matchAll(/(?:placeholder|aria-label|title)="([^"]+)"/g)].map(
+    ...[...html.matchAll(/(?:placeholder|label|title)="([^"]+)"/g)].map(
       (m) => m[1],
     ),
   ].map((s) => s.trim().replace(/[ \n\t]+/g, " "));

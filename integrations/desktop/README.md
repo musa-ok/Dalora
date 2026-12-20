@@ -3,7 +3,8 @@
 <img src="mark.svg" alt="Dalora" width="84">
 
 Dalora coordinates Codex, Claude Code and Antigravity in separate Git
-worktrees. Give a task to all three or to any two. It uses
+worktrees. Choose two or three agents. You can pick the same provider twice.
+Dalora uses
 [Radar](https://github.com/Jake-Network/radar) to check the proposed combination
 before you merge. Switch between English and Turkish in the top bar. The choice
 persists across restarts. The desktop preview targets Apple Silicon Macs.
@@ -13,9 +14,9 @@ persists across restarts. The desktop preview targets Apple Silicon Macs.
 Verify the DMG with `shasum -a 256 -c SHA256SUMS` in the download folder.
 Mount the image and drag Dalora into Applications. This build is signed
 ad hoc. It is not Apple-notarized, so Gatekeeper may block it. Use the source
-build below if needed. Git, Node.js (24 recommended) and the CLIs of at
-least two agents must be installed and signed in separately.
-Check them with `codex login status`, `claude auth status` or
+build below if needed. Git, Node.js (24 recommended) and either the Codex CLI
+or Claude Code must be installed and signed in separately. The other agents
+are optional. Check them with `codex login status`, `claude auth status` or
 `agy login --status` before running a task.
 
 ### Antigravity
@@ -36,8 +37,11 @@ your interactions. That box is ticked by default in agy 1.6.1.
 
 1. Choose a trusted project with a committed main branch.
 2. Enter a task in **Overview**. Select a source branch and your agents.
-   Until you choose, Dalora offers every agent it finds installed.
+   Click the team name to adjust counts with **+** and **−**. The panel shows
+   who will plan and review. Dalora remembers the last valid team. Initially
+   it offers Codex and Claude Code, or two instances of the available lead.
 3. Under **Settings**, opt in to tests and select whether to retry failures.
+   You can also enable handover for this task if you chose two providers.
 4. Click **Start task**. This uses your provider quotas.
 5. Read the final review and inspect each branch under **Project status**.
    The branch comparison omits uncommitted files by default.
@@ -105,9 +109,11 @@ The latter sends no task prompts.
 
 ## Agent Orchestrator
 
-Select a source checkout, pick all three agents or a pair and describe one
-task. The run pins the source HEAD, asks the lead agent for a structured plan
-with one part per agent, then runs the agents concurrently in fresh worktrees.
+Select a source checkout, pick two or three agents and describe one task. A
+team can hold the same agent more than once, for example two Claude Code. The
+run pins the source HEAD, asks the lead agent for a structured plan with one
+part per agent, then runs the agents concurrently in fresh worktrees. The lead
+decides the split, but follows the task if it says who does what.
 Codex leads if you picked it. Otherwise Claude Code leads, so a task can run
 without Codex. Every choice includes one of those two, so Antigravity never
 has to lead.
@@ -142,13 +148,32 @@ each diff in its prompt, cut and marked after 200,000 characters.
 Run node --test *.test.cjs with a built Radar binary. Orchestration tests
 use fake CLI responses and real Git repositories and Radar.
 
+### Handover at a usage limit
+
+Handover is **off by default**. Enable it under **Settings** for one task.
+Changing the team or finishing the task clears consent. A quota error can
+transfer planning, implementation, repair or review to a different signed-in
+provider you selected. Only Codex and Claude Code can plan or review.
+Repeated slots share their provider’s quota.
+
+The next worker can read your code and any unfinished edits in the same
+worktree. Dalora checks the branch and commit before resuming. If the
+checkout moved or nobody eligible is available, the step stops. Review
+partial changes in **Project status**.
+
+Dalora recognizes a limit by the last line of the CLI's error. Any other error
+stops the task. Antigravity retries on its own for about two minutes before it
+reports a limit. It never plans or reviews, so the review is missing when
+Codex and Claude Code are both out of quota. The task then stops and shows the
+Radar result. Interactive terminals are not handed over.
+
 ## Automatic test repair
 
 Enable combined tests to enable automatic repair (checked by default).
 Uncheck repair to run tests only once. Each gate can request up to eight
 additional diagnostic subset runs. At most two repair rounds are allowed,
 with one call per implicated agent per round. This may consume extra quota.
-The same CLI starts a fresh task in its existing worktree, receiving the
+The agent that did the part starts a fresh task in its worktree, receiving the
 assignment, shared contract, failed command, case names and reported locations.
 
 Only observed test failures with a passing base and an isolated single
@@ -170,13 +195,13 @@ case identity. No automatic merge or push is performed.
 Run `npm test` and `node --test ../handoff/test.mjs` from this directory.
 For a live, quota-consuming check, run `node live-test.cjs`. It creates
 a temporary arithmetic repo and sends only the sample task to Codex and
-Claude Code. Name others to test them: `node live-test.cjs claude,antigravity`.
-That pair passed with real accounts and agy 1.6.1. All three at once have
-only run with simulated agents so far.
+Claude Code. To include Antigravity, run
+`node live-test.cjs codex,claude,antigravity`. For two instances of Claude Code,
+use `node live-test.cjs claude,claude-2`. Live checks leave handover off.
+
 Run `npm run dmg` on Apple Silicon to build the image in dist.
 The Dalora workflow verifies changes and uploads a preview. Pushing a
-dalora-v* tag creates a draft GitHub release. A maintainer must inspect,
-sign and notarize the public build.
+dalora-v* tag creates a draft GitHub release. The Apple Silicon preview uses an ad-hoc signature and has no Apple notarization.
 
 ## Troubleshooting
 
